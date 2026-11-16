@@ -30,6 +30,25 @@ The app has a DOM on the server, and code that works in a browser works there to
 
 `didInsertElement`, `didRender`, and modifiers now run on the server.
 
+## Code that must run only on the server
+
+Remove `macroCondition(getGlobalConfig().fastboot?.isRunning)`.
+FastBoot 7 does not set that config, so the condition is always false, also on the server.
+
+In a Vite app, use `import.meta.env.SSR`.
+It is `true` in the server build and `false` in the browser build, and Vite removes the branch that the build does not use.
+It works in app code and in v2 addons, in `vite build` and in the dev server.
+
+```js
+if (import.meta.env.SSR) {
+  // server-only code
+}
+```
+
+A classic app has one build, so it has no build-time condition.
+Do not use `import.meta` in a classic app: the classic build does not compile it, and the app fails to load with `SyntaxError: Cannot use 'import.meta' outside a module`.
+Use `this.fastboot.isFastBoot` at run time.
+
 ## Removed options and features
 
 | Removed                                                      | Replacement                                                          |
