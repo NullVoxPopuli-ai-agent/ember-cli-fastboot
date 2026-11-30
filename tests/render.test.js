@@ -161,6 +161,26 @@ describe.each(Object.entries(builds))('%s build', (_name, build) => {
     expect(about.importedModules).toEqual([]);
   });
 
+  test('recycleWorkersAfter replaces a worker after that many renders', async () => {
+    let recycling = new FastBoot({ ...build, workers: 1, recycleWorkersAfter: 2 });
+    let counts = [];
+
+    try {
+      for (let i = 0; i < 5; i++) {
+        let result = await recycling.visit('/count');
+
+        counts.push(withoutMarkers(result.html()).match(/<p id="count">(\d+)<\/p>/)[1]);
+      }
+
+      let concurrent = await Promise.all(Array.from({ length: 6 }, () => recycling.visit('/about')));
+
+      expect(counts).toEqual(['1', '2', '1', '2', '1']);
+      expect(concurrent.map((result) => result.statusCode)).toEqual([200, 200, 200, 200, 200, 200]);
+    } finally {
+      await recycling.destroy();
+    }
+  });
+
   test('a failed render rejects', async () => {
     await expect(fastboot.visit('/broken')).rejects.toThrow('The broken route failed');
   });

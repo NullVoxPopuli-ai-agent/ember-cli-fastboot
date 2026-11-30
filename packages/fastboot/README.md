@@ -25,21 +25,29 @@ res.end(result.html());
 
 ### Options
 
-| Option           | Default                     | What it does                                                                                    |
-| ---------------- | --------------------------- | ----------------------------------------------------------------------------------------------- |
-| `distPath`       |                             | the directory of the build that has `index.html`                                                |
-| `entry`          |                             | the SSR bundle of a Vite build; without it, `distPath` is a classic build                       |
-| `template`       | `index.html`                | the HTML file to render into, in `distPath` (or with `vite`, in the root of the app)            |
-| `vite`           |                             | a Vite dev server; FastBoot then renders the current source files, and `entry` is a source path |
-| `workers`        | `os.availableParallelism()` | the number of worker threads                                                                    |
-| `allowedHosts`   |                             | hosts for `fastboot.request.host`: strings, or `RegExp`s                                        |
-| `resilient`      | `false`                     | when `true`, a failed render resolves with `result.error` set; when `false`, `visit()` rejects  |
-| `settledTimeout` | `10000`                     | milliseconds to wait for the app to settle; after that, FastBoot sends the page as it is        |
-| `redirectCode`   | `307`                       | the status code when a route redirects during the render                                        |
-| `fetchShoebox`   | `false`                     | records the GET `fetch` responses of each render into the page, for the browser to use again    |
+| Option                | Default                     | What it does                                                                                    |
+| --------------------- | --------------------------- | ----------------------------------------------------------------------------------------------- |
+| `distPath`            |                             | the directory of the build that has `index.html`                                                |
+| `entry`               |                             | the SSR bundle of a Vite build; without it, `distPath` is a classic build                       |
+| `template`            | `index.html`                | the HTML file to render into, in `distPath` (or with `vite`, in the root of the app)            |
+| `vite`                |                             | a Vite dev server; FastBoot then renders the current source files, and `entry` is a source path |
+| `workers`             | `os.availableParallelism()` | the number of worker threads                                                                    |
+| `allowedHosts`        |                             | hosts for `fastboot.request.host`: strings, or `RegExp`s                                        |
+| `resilient`           | `false`                     | when `true`, a failed render resolves with `result.error` set; when `false`, `visit()` rejects  |
+| `settledTimeout`      | `10000`                     | milliseconds to wait for the app to settle; after that, FastBoot sends the page as it is        |
+| `redirectCode`        | `307`                       | the status code when a route redirects during the render                                        |
+| `fetchShoebox`        | `false`                     | records the GET `fetch` responses of each render into the page, for the browser to use again    |
+| `recycleWorkersAfter` |                             | replaces a worker after it rendered this many pages; see below                                  |
 
 When the `Host` header of a request matches `allowedHosts`, `location` in the app has that host.
 Otherwise, `location` has `http://localhost`.
+
+A worker keeps the app and its modules between renders.
+If the app keeps memory after each render, for example in a module-level cache or with listeners that it does not remove,
+the memory of the worker grows.
+The real fix is in the app. Until then, `recycleWorkersAfter: 1000` replaces each worker after 1000 renders.
+The old worker finishes its renders first.
+Each new worker loads the app again, so a low number makes renders slower.
 
 ### Methods
 

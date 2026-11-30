@@ -5,15 +5,22 @@ const WORKER_URL = new URL('./worker.js', import.meta.url);
 /**
  * Worker threads that each load the app once.
  * A task goes to the worker with the fewest tasks in progress.
+ *
+ * With `recycleAfter`, a worker that got that many tasks is replaced by a new one.
+ * The old worker finishes its tasks, and then stops.
  */
 export class WorkerPool {
   #workers = [];
+  /** Replaced workers that still have tasks in progress. */
+  #retired = new Set();
   #nextId = 0;
   #workerData;
+  #recycleAfter;
   #destroyed = false;
 
-  constructor({ size, workerData }) {
+  constructor({ size, workerData, recycleAfter }) {
     this.#workerData = workerData;
+    this.#recycleAfter = recycleAfter;
 
     for (let i = 0; i < size; i++) {
       this.#workers.push(this.#spawn());
@@ -42,22 +49,47 @@ export class WorkerPool {
     await entry.ready;
 
     let id = this.#nextId++;
-
-    return new Promise((resolve, reject) => {
+    let result = new Promise((resolve, reject) => {
       entry.pending.set(id, { resolve, reject });
       entry.worker.postMessage({ id, task });
     });
+
+    entry.tasks++;
+
+    if (this.#recycleAfter && entry.tasks >= this.#recycleAfter) this.#retire(entry);
+
+    return result;
   }
 
   async destroy() {
     this.#destroyed = true;
 
-    await Promise.all(this.#workers.map((entry) => entry.worker.terminate()));
+    await Promise.all(this.#workers.concat(Array.from(this.#retired)).map((entry) => entry.worker.terminate()));
+  }
+
+  /**
+   * A new worker takes the place of `entry` for the next tasks.
+   */
+  #retire(entry) {
+    let index = this.#workers.indexOf(entry);
+
+    if (index < 0) return;
+
+    this.#workers[index] = this.#spawn();
+    this.#retired.add(entry);
+    this.#stopWhenIdle(entry);
+  }
+
+  #stopWhenIdle(entry) {
+    if (!this.#retired.has(entry) || entry.pending.size > 0) return;
+
+    this.#retired.delete(entry);
+    entry.worker.terminate();
   }
 
   #spawn() {
     let worker = new Worker(WORKER_URL, { workerData: this.#workerData });
-    let entry = { worker, pending: new Map() };
+    let entry = { worker, pending: new Map(), tasks: 0 };
 
     entry.ready = new Promise((resolve, reject) => {
       worker.on('message', (message) => {
@@ -71,6 +103,7 @@ export class WorkerPool {
 
         entry.pending.delete(message.id);
         task?.resolve(message.result);
+        this.#stopWhenIdle(entry);
       });
 
       worker.on('error', (error) => {

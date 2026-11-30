@@ -27,6 +27,11 @@ export interface FastBootOptions {
    * `boot()` of `ember-cli-fastboot` replays them in the browser. The default is `false`.
    */
   fetchShoebox?: boolean;
+  /**
+   * Replaces a worker after it rendered this many pages.
+   * For an app that keeps memory between renders. The default is to keep each worker.
+   */
+  recycleWorkersAfter?: number;
 }
 
 export interface VisitOptions {

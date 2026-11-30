@@ -29,7 +29,7 @@ export default class FastBoot {
   #page;
 
   constructor(options = {}) {
-    let { distPath, entry, vite, resilient = false, workers, template = 'index.html' } = options;
+    let { distPath, entry, vite, resilient = false, workers, template = 'index.html', recycleWorkersAfter } = options;
 
     if (!vite && !distPath) {
       throw new Error('FastBoot needs the `distPath` option (the directory of the build), or the `vite` option.');
@@ -48,7 +48,7 @@ export default class FastBoot {
       fetchShoebox: options.fetchShoebox ?? false,
     };
 
-    this.#source = { distPath, entry, vite, template, workers: workers ?? availableParallelism() };
+    this.#source = { distPath, entry, vite, template, recycleWorkersAfter, workers: workers ?? availableParallelism() };
     this.#start();
   }
 
@@ -109,7 +109,7 @@ export default class FastBoot {
   }
 
   #start() {
-    let { distPath, entry, vite, workers } = this.#source;
+    let { distPath, entry, vite, workers, recycleWorkersAfter } = this.#source;
 
     this.#page = undefined;
 
@@ -120,6 +120,7 @@ export default class FastBoot {
 
     this.#runner = new WorkerPool({
       size: workers,
+      recycleAfter: recycleWorkersAfter,
       workerData: {
         build: { distPath: resolve(distPath), entry: entry && resolve(entry) },
         options: this.#options,
