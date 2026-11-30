@@ -17,4 +17,5 @@ Router.map(function () {
   this.route('broken');
   this.route('document');
   this.route('lazy');
+  this.route('form');
 });

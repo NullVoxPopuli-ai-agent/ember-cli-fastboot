@@ -38,9 +38,69 @@ export function installBrowser() {
       writable: true,
       configurable: true,
     });
+
+    serializeControlState(globalThis);
   }
 
   return globalThis;
+}
+
+/**
+ * Glimmer writes `value`, `checked`, and `selected` as properties,
+ * which is right in a browser: the property is the live state.
+ *
+ * The HTML of a render has only attributes,
+ * so `<input value={{this.name}}>` would arrive empty.
+ *
+ * Here each write of one of those properties also writes the attribute:
+ *
+ * - `<input>`: `value` and `checked`
+ * - `<textarea>`: `value` becomes the text
+ * - `<option>`: `selected`
+ */
+function serializeControlState(window) {
+  reflect(window.HTMLInputElement, 'value', function (value) {
+    this.setAttribute('value', value == null ? '' : String(value));
+  });
+
+  reflect(window.HTMLInputElement, 'checked', function (value) {
+    this.toggleAttribute('checked', Boolean(value));
+  });
+
+  reflect(window.HTMLTextAreaElement, 'value', function (value) {
+    this.textContent = value == null ? '' : String(value);
+  });
+
+  reflect(window.HTMLOptionElement, 'selected', function (value) {
+    this.toggleAttribute('selected', Boolean(value));
+  });
+}
+
+function reflect(owner, property, write) {
+  let descriptor = descriptorOf(owner.prototype, property);
+  let set = descriptor.set;
+
+  Object.defineProperty(owner.prototype, property, {
+    ...descriptor,
+    set(value) {
+      set.call(this, value);
+      write.call(this, value);
+    },
+  });
+}
+
+/**
+ * happy-dom can define the property on a parent class,
+ * so this looks up the prototype chain.
+ */
+function descriptorOf(prototype, property) {
+  for (let object = prototype; object; object = Object.getPrototypeOf(object)) {
+    let descriptor = Object.getOwnPropertyDescriptor(object, property);
+
+    if (descriptor) return descriptor;
+  }
+
+  throw new Error(`FastBoot found no \`${property}\` property to serialize`);
 }
 
 /**

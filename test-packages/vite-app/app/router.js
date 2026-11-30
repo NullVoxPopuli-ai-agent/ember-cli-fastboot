@@ -18,4 +18,5 @@ Router.map(function () {
   this.route('document');
   this.route('store');
   this.route('lazy');
+  this.route('form');
 });

@@ -60,6 +60,17 @@ describe.each(Object.entries(builds))('%s build', (_name, build) => {
     expect(result.routeNames).toEqual(['application', 'lazy']);
   });
 
+  test('the HTML has the state of form controls', async () => {
+    let { text } = await render('/form');
+
+    expect(text).toContain('<input id="name" value="Ada">');
+    expect(text).toContain('<input id="agree" checked="" type="checkbox">');
+    expect(text).toContain('<input id="skip" type="checkbox">');
+    expect(text).toContain('<textarea id="notes">Line one</textarea>');
+    expect(text).toContain('<option value="red">Red</option>');
+    expect(text).toContain('<option value="green" selected="">Green</option>');
+  });
+
   test('a redirect in a route becomes a 307 to the final URL', async () => {
     let { result, html } = await render('/redirect');
 

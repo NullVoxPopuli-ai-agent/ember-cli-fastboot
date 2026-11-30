@@ -74,6 +74,45 @@ describe('the prerender option of the Vite plugin', () => {
       await context.close();
     });
 
+    test('form controls have their state before JavaScript runs, and after the app takes over', async () => {
+      let state = (page) =>
+        page.evaluate(() => ({
+          name: document.getElementById('name').value,
+          agree: document.getElementById('agree').checked,
+          skip: document.getElementById('skip').checked,
+          notes: document.getElementById('notes').value,
+          color: document.getElementById('color').value,
+        }));
+
+      let expected = { name: 'Ada', agree: true, skip: false, notes: 'Line one', color: 'green' };
+
+      let context = await browser.newContext({ javaScriptEnabled: false });
+      let staticPage = await context.newPage();
+
+      await staticPage.goto(`${server.origin}/form`);
+
+      expect(await state(staticPage)).toEqual(expected);
+
+      await context.close();
+
+      let errors = [];
+      let page = await browser.newPage();
+
+      page.on('pageerror', (error) => errors.push(error.message));
+      page.on('console', (message) => {
+        if (message.type() === 'error') errors.push(message.text());
+      });
+
+      await page.goto(`${server.origin}/form`);
+      await page.waitForFunction(() => !document.body.innerHTML.includes('%+b:0%'));
+
+      expect(await state(page)).toEqual(expected);
+      expect(await page.locator('#name').count()).toBe(1);
+      expect(errors).toEqual([]);
+
+      await page.close();
+    });
+
     test('the app takes over a prerendered page', async () => {
       let errors = [];
       let page = await browser.newPage();
