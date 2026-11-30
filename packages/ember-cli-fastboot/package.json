@@ -22,6 +22,10 @@
       "types": "./src/boot.d.ts",
       "default": "./src/boot.js"
     },
+    "./fetch-shoebox": {
+      "types": "./src/fetch-shoebox.d.ts",
+      "default": "./src/fetch-shoebox.js"
+    },
     "./services/fastboot": {
       "types": "./src/services/fastboot.d.ts",
       "default": "./src/services/fastboot.js"

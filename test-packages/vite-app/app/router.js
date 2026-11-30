@@ -19,5 +19,6 @@ Router.map(function () {
   this.route('store');
   this.route('lazy');
   this.route('form');
+  this.route('fetch', { path: '/fetch/:kind' });
   this.route('lazy-component');
 });

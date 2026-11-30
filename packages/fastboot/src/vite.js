@@ -19,6 +19,7 @@ import { prerender } from './prerender.js';
  * @param {string} [options.entry] the SSR entry module; the default is `app/app-ssr.js`
  * @param {Array<string | RegExp>} [options.allowedHosts] hosts that `fastboot.request.host` accepts
  * @param {number} [options.settledTimeout] milliseconds to wait for the app to settle
+ * @param {boolean} [options.fetchShoebox] record the `fetch` responses of each render into the page
  * @param {object} [options.prerender] the pages to write at build time
  * @param {string[]} options.prerender.routes the URLs of the pages
  * @param {string} [options.prerender.template] the built HTML file to render into; the default is `index.html`

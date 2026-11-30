@@ -22,6 +22,11 @@ export interface FastBootOptions {
   settledTimeout?: number;
   /** The status code of a redirect during a render. The default is 307. */
   redirectCode?: number;
+  /**
+   * Records the GET `fetch` responses of each render into the page.
+   * `boot()` of `ember-cli-fastboot` replays them in the browser. The default is `false`.
+   */
+  fetchShoebox?: boolean;
 }
 
 export interface VisitOptions {

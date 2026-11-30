@@ -45,6 +45,7 @@ export default class FastBoot {
       allowedHosts: options.allowedHosts,
       settledTimeout: options.settledTimeout ?? 10_000,
       redirectCode: options.redirectCode ?? 307,
+      fetchShoebox: options.fetchShoebox ?? false,
     };
 
     this.#source = { distPath, entry, vite, template, workers: workers ?? availableParallelism() };

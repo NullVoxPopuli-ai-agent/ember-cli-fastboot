@@ -36,6 +36,7 @@ res.end(result.html());
 | `resilient`      | `false`                     | when `true`, a failed render resolves with `result.error` set; when `false`, `visit()` rejects  |
 | `settledTimeout` | `10000`                     | milliseconds to wait for the app to settle; after that, FastBoot sends the page as it is        |
 | `redirectCode`   | `307`                       | the status code when a route redirects during the render                                        |
+| `fetchShoebox`   | `false`                     | records the GET `fetch` responses of each render into the page, for the browser to use again    |
 
 When the `Host` header of a request matches `allowedHosts`, `location` in the app has that host.
 Otherwise, `location` has `http://localhost`.

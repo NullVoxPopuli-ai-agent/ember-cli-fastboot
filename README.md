@@ -287,6 +287,45 @@ export default class PostRoute extends Route {
 
 A value must survive `JSON.stringify`.
 
+### The shoebox for `fetch`
+
+With the `fetchShoebox: true` option, FastBoot records the `fetch` responses of each render into the page.
+When the app boots with `boot()`, its first render gets those responses and does not request them again.
+The app code does not change:
+
+```js
+fastboot({ fetchShoebox: true });
+```
+
+This works for each render, from the request handler or from `prerender`.
+
+What FastBoot records:
+
+- GET requests, and only their text, JSON, and XML responses
+- not a request with an `Authorization` or `Cookie` header, because its data can be for one user only
+- not the `Set-Cookie` header of a response
+
+In the browser:
+
+- each recorded response is used once, by a GET `fetch` of the same URL
+- after the first render, `fetch` uses the network again
+- a URL of the page's origin matches by its path, because the server and the browser have different origins
+
+Tradeoffs:
+
+- The page is larger: it has each response body.
+  For a large response, use `shoebox.put()` with only the data that the page needs.
+- A prerendered page goes to every user, and so does its data.
+  Do not use the option when a render can fetch private data without an `Authorization` or `Cookie` header,
+  for example with a token in the URL.
+- The first render uses the data from the time of the render.
+  With SSG, that is the time of the build.
+  Fetch again after the first render if the page must show current data.
+- Until the first render is done, `window.fetch` is a wrapper.
+
+With your own boot code, call `replayFetchShoebox()` from `ember-cli-fastboot/fetch-shoebox` before the first render.
+It returns a function that restores `fetch`. Call it when the first render is done.
+
 ## Redirects and errors
 
 - A route that transitions to another URL during the render gives a `307` response to the final URL.

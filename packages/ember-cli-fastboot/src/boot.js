@@ -1,3 +1,5 @@
+import { replayFetchShoebox } from './fetch-shoebox.js';
+
 /**
  * Starts the app in the browser.
  *
@@ -5,8 +7,11 @@
  * (rehydration) and does not render it again.
  * Otherwise, the app boots as usual.
  *
- * Classic builds put the source text of `boot` into the app's script,
- * so it must not use imports or outer variables.
+ * When the server recorded `fetch` responses (the `fetchShoebox` option),
+ * the first render uses them.
+ *
+ * Classic builds put the source text of `boot` and `replayFetchShoebox` into the app's script,
+ * so `boot` must not use other imports or outer variables.
  */
 export function boot(Application, config) {
   let APP = config.APP || {};
@@ -33,7 +38,9 @@ export function boot(Application, config) {
     url = '/' + url.slice(rootURL.length);
   }
 
-  app.visit(url, { _renderMode: 'rehydrate' });
+  let restoreFetch = replayFetchShoebox();
+
+  app.visit(url, { _renderMode: 'rehydrate' }).finally(restoreFetch);
 
   return app;
 }

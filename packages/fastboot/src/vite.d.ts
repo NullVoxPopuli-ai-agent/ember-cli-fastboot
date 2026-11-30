@@ -8,6 +8,7 @@ export interface FastBootPluginOptions {
   allowedHosts?: AllowedHost[];
   settledTimeout?: number;
   redirectCode?: number;
+  fetchShoebox?: boolean;
   /** Pages to write at build time, with `vite build`. */
   prerender?: {
     /** The URLs of the pages, for example `['/', '/about']`. */

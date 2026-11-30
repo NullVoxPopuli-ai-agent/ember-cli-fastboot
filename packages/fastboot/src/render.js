@@ -1,4 +1,5 @@
 import { attributesOf, resetDocument } from './browser.js';
+import { recordFetches, stopRecording } from './fetch-shoebox.js';
 import { FastBootInfo, isAllowedHost } from './info.js';
 
 /**
@@ -56,6 +57,8 @@ export async function render({ app, settled, window, task, options }) {
   importedModules = new Set();
   window.happyDOM.setURL(new URL(url, originOf(request, options.allowedHosts)).href);
 
+  let fetches = options.fetchShoebox ? recordFetches(window) : undefined;
+
   try {
     await app.boot();
 
@@ -76,7 +79,7 @@ export async function render({ app, settled, window, task, options }) {
     result.body = document.body.innerHTML;
     result.htmlAttrs = attributesOf(document.documentElement);
     result.bodyAttrs = attributesOf(document.body);
-    result.shoebox = shoeboxHTML(info.shoebox);
+    result.shoebox = shoeboxHTML(info.shoebox) + fetchShoeboxHTML(fetches);
     result.routeNames = activeRouteNames(instance);
     result.importedModules = Array.from(importedModules);
   } catch (error) {
@@ -89,6 +92,7 @@ export async function render({ app, settled, window, task, options }) {
       /** The document reset below must run even when the teardown throws. */
     }
 
+    stopRecording();
     resetDocument(document);
   }
 
@@ -194,6 +198,10 @@ async function waitFor(settled, timeout) {
   }
 }
 
+function scriptJSON(value) {
+  return JSON.stringify(value).replace(/[\u2028\u2029&><]/g, (match) => JSON_ESCAPE[match]);
+}
+
 const JSON_ESCAPE = {
   '&': '\\u0026',
   '>': '\\u003e',
@@ -210,12 +218,19 @@ function shoeboxHTML(shoebox) {
   let html = '';
 
   for (let [key, value] of Object.entries(shoebox)) {
-    let json = JSON.stringify(value).replace(/[\u2028\u2029&><]/g, (match) => JSON_ESCAPE[match]);
-
-    html += `<script type="fastboot/shoebox" id="shoebox-${escapeAttribute(key)}">${json}</script>`;
+    html += `<script type="fastboot/shoebox" id="shoebox-${escapeAttribute(key)}">${scriptJSON(value)}</script>`;
   }
 
   return html;
+}
+
+/**
+ * The `fetch` responses of the render, for `boot()` in the browser to replay.
+ */
+function fetchShoeboxHTML(fetches) {
+  if (!fetches?.length) return '';
+
+  return `<script type="fastboot/fetch-shoebox">${scriptJSON(fetches)}</script>`;
 }
 
 function escapeAttribute(value) {

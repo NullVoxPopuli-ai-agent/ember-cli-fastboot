@@ -28,10 +28,20 @@ describe.each(Object.entries(builds))('%s build in a browser', (_name, build) =>
   let browser;
   let browserPage;
   let errors;
+  let apiRequests;
 
   beforeAll(async () => {
-    fastboot = new FastBoot({ ...build, workers: 1 });
-    server = await serve(build.distPath, fastbootMiddleware(fastboot));
+    fastboot = new FastBoot({ ...build, workers: 1, fetchShoebox: true, allowedHosts: [/^127\.0\.0\.1:\d+$/] });
+
+    let render = fastbootMiddleware(fastboot);
+
+    server = await serve(build.distPath, (req, res, next) => {
+      if (req.url !== '/api/post.json') return render(req, res, next);
+
+      apiRequests.push(req.headers['user-agent'].includes('FastBoot') ? 'server' : 'browser');
+      res.setHeader('content-type', 'application/json');
+      res.end(JSON.stringify({ title: 'From the API' }));
+    });
     browser = await chromium.launch();
   });
 
@@ -43,6 +53,7 @@ describe.each(Object.entries(builds))('%s build in a browser', (_name, build) =>
 
   async function open(url, origin = server.origin) {
     errors = [];
+    apiRequests = [];
     browserPage = await browser.newPage();
     browserPage.on('pageerror', (error) => errors.push(error.message));
     browserPage.on('console', (message) => {
@@ -88,6 +99,41 @@ describe.each(Object.entries(builds))('%s build in a browser', (_name, build) =>
     expect(await browserPage.textContent('#answer')).toBe('42');
     expect(await browserPage.evaluate(() => window.answerLoads)).toBe(0);
     expect(errors).toEqual([]);
+
+    await browserPage.close();
+  });
+
+  test('the browser uses the fetch responses of the server render', async () => {
+    await open('/fetch/public');
+    await browserPage.waitForFunction(() => !document.body.innerHTML.includes('%+b:0%'));
+
+    expect(await browserPage.textContent('#post')).toBe('From the API');
+    expect(await browserPage.locator('script[type="fastboot/fetch-shoebox"]').count()).toBe(0);
+    expect(apiRequests).toEqual(['server']);
+    expect(errors).toEqual([]);
+
+    await browserPage.close();
+  });
+
+  test('a fetch with an Authorization header is not recorded', async () => {
+    await open('/fetch/private');
+    await browserPage.waitForFunction(() => !document.body.innerHTML.includes('%+b:0%'));
+
+    expect(await browserPage.textContent('#post')).toBe('From the API');
+    expect(apiRequests).toEqual(['server', 'browser']);
+    expect(errors).toEqual([]);
+
+    await browserPage.close();
+  });
+
+  test('after the first render, fetch uses the network again', async () => {
+    await open('/fetch/public');
+    await browserPage.waitForFunction(() => !document.body.innerHTML.includes('%+b:0%'));
+
+    expect(await browserPage.evaluate(() => fetch('/api/post.json').then((response) => response.json()))).toEqual({
+      title: 'From the API',
+    });
+    expect(apiRequests).toEqual(['server', 'browser']);
 
     await browserPage.close();
   });

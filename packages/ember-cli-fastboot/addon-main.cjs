@@ -41,12 +41,15 @@ module.exports = {
 
     if (type === 'app-boot' && this._classicBoot) {
       const { boot } = require('./src/boot.js');
+      const { replayFetchShoebox } = require('./src/fetch-shoebox.js');
 
       const prefix = JSON.stringify(config.modulePrefix);
 
       return [
         'if (!runningTests) {',
-        `  (${boot.toString()})(require(${prefix} + "/app").default, require(${prefix} + "/config/environment").default);`,
+        `  (function (replayFetchShoebox) {`,
+        `    (${boot.toString()})(require(${prefix} + "/app").default, require(${prefix} + "/config/environment").default);`,
+        `  })(${replayFetchShoebox.toString()});`,
         '}',
       ].join('\n');
     }
