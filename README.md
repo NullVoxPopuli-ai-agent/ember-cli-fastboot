@@ -171,6 +171,18 @@ The browser renders the other pages.
 The build fails when a page has an error, or a status code of 400 or more.
 The browser takes over each page, as it does after SSR.
 
+### Deploy the pages
+
+Upload the build directory to a static host. The host must:
+
+- serve `about/index.html` for `/about`. Most static hosts do this.
+- serve `index.html` for a URL that has no prerendered page, so that the browser renders that page.
+  Hosts call this an SPA fallback. On Netlify, for example, it is this line in `_redirects`:
+
+  ```
+  /*  /index.html  200
+  ```
+
 ## Where the rendered HTML goes
 
 FastBoot renders into the `index.html` of the app:
