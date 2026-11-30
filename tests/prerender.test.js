@@ -33,6 +33,14 @@ describe('the prerender option of the Vite plugin', () => {
     expect(about).not.toContain('-embroider-route-entrypoint-');
   });
 
+  test('a page links the stylesheets of the components that it loads with import()', async () => {
+    let page = await readFile(join(staticDir, 'lazy-component/index.html'), 'utf8');
+    let about = await readFile(join(staticDir, 'about/index.html'), 'utf8');
+
+    expect(page).toMatch(/<link rel="stylesheet" crossorigin href="\/assets\/chart-[\w-]+\.css">/);
+    expect(about).not.toMatch(/chart-[\w-]+\.css/);
+  });
+
   test('the build keeps no manifest that the plugin added', async () => {
     await expect(stat(join(staticDir, '.vite'))).rejects.toThrow('ENOENT');
   });
@@ -69,6 +77,19 @@ describe('the prerender option of the Vite plugin', () => {
 
       expect(await page.evaluate(() => getComputedStyle(document.querySelector('.lazy-title')).color)).toBe(
         'rgb(0, 128, 0)',
+      );
+
+      await context.close();
+    });
+
+    test('a page has the styles of a component that it loads with import() before JavaScript runs', async () => {
+      let context = await browser.newContext({ javaScriptEnabled: false });
+      let page = await context.newPage();
+
+      await page.goto(`${server.origin}/lazy-component`);
+
+      expect(await page.evaluate(() => getComputedStyle(document.querySelector('.chart')).color)).toBe(
+        'rgb(0, 0, 255)',
       );
 
       await context.close();

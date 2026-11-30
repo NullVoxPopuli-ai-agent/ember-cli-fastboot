@@ -14,6 +14,7 @@ export class Result {
 
     this.statusCode = rendered.statusCode;
     this.routeNames = rendered.routeNames ?? [];
+    this.importedModules = rendered.importedModules ?? [];
     this.headers = new FastBootHeaders(rendered.headers);
     this.error = rendered.error ? toError(rendered.error) : undefined;
   }

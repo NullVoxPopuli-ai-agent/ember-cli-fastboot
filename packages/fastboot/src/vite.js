@@ -1,6 +1,8 @@
 import { mkdtemp, readdir, readFile, rm, rmdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
+
+import MagicString from 'magic-string';
 
 import FastBoot from './index.js';
 import fastbootMiddleware from './middleware.js';
@@ -89,10 +91,8 @@ export function fastboot(options = {}) {
             distPath,
             typeof config.build.manifest === 'string' ? config.build.manifest : '.vite/manifest.json',
           );
-          let stylesheets = routeStylesheets(
-            JSON.parse(await readFile(manifestFile, 'utf8')),
-            prerenderOptions.routeName ?? defaultRouteName,
-          );
+          let manifest = JSON.parse(await readFile(manifestFile, 'utf8'));
+          let stylesheets = routeStylesheets(manifest, prerenderOptions.routeName ?? defaultRouteName);
 
           if (ownManifest) {
             await rm(manifestFile);
@@ -107,6 +107,7 @@ export function fastboot(options = {}) {
             transformHtml(html, { result }) {
               let links = result.routeNames
                 .flatMap((name) => stylesheets.get(name) ?? [])
+                .concat(result.importedModules.flatMap((source) => moduleStylesheets(manifest, source)))
                 .map((file) => `${config.base}${file}`)
                 .filter((href, index, all) => all.indexOf(href) === index && !html.includes(`href="${href}"`))
                 .map((href) => `<link rel="stylesheet" crossorigin href="${href}">`);
@@ -122,10 +123,12 @@ export function fastboot(options = {}) {
       },
     },
 
-    transform(code, _id, transformOptions) {
-      if (command !== 'serve' || !transformOptions?.ssr) return null;
+    async transform(code, id, transformOptions) {
+      if (!transformOptions?.ssr) return null;
 
-      return wrapCommonJS(code);
+      if (command === 'serve') return wrapCommonJS(code);
+
+      return trackImports(this, code, id, resolvedConfig.root);
     },
 
     configureServer(server) {
@@ -219,6 +222,86 @@ function collectCSS(manifest, chunk, files, seen) {
 
   for (let key of chunk.imports ?? []) {
     if (manifest[key]) collectCSS(manifest, manifest[key], files, seen);
+  }
+}
+
+/**
+ * The stylesheets of a module that `import()` loads, and of the modules it imports.
+ * The entry of the page does not link them.
+ */
+function moduleStylesheets(manifest, source) {
+  let files = [];
+
+  if (manifest[source]) collectCSS(manifest, manifest[source], files, new Set());
+
+  return files;
+}
+
+/**
+ * In the SSR build, each `import()` of an app module first reports its path,
+ * so that a render knows which lazy modules it used:
+ *
+ *   import('./chart.gjs')
+ *   → (globalThis.__fastboot_import__?.('app/components/chart.gjs'), import('./chart.gjs'))
+ *
+ * The path is relative to the Vite root, as in the manifest of the client build.
+ * Only `import()` with a string specifier is tracked.
+ */
+async function trackImports(context, code, id, root) {
+  if (id.startsWith('\0') || !id.startsWith(root) || id.includes('/node_modules/')) return null;
+  if (!code.includes('import(')) return null;
+
+  let imports = [];
+
+  walk(context.parse(code), (node) => {
+    if (node.type !== 'ImportExpression') return;
+
+    let specifier = stringValue(node.source);
+
+    if (specifier !== undefined) imports.push({ node, specifier });
+  });
+
+  let output = new MagicString(code);
+  let changed = false;
+
+  for (let { node, specifier } of imports) {
+    let resolved = await context.resolve(specifier, id);
+
+    if (!resolved || resolved.external || resolved.id.startsWith('\0')) continue;
+
+    let source = JSON.stringify(relative(root, resolved.id.split('?')[0]).split(sep).join('/'));
+
+    output.prependLeft(node.start, `(globalThis.__fastboot_import__?.(${source}), `);
+    output.appendRight(node.end, ')');
+    changed = true;
+  }
+
+  if (!changed) return null;
+
+  return { code: output.toString(), map: output.generateMap({ hires: true }) };
+}
+
+function stringValue(node) {
+  if (node.type === 'Literal' && typeof node.value === 'string') return node.value;
+
+  if (node.type === 'TemplateLiteral' && node.expressions.length === 0) return node.quasis[0].value.cooked;
+
+  return undefined;
+}
+
+function walk(node, visit) {
+  if (Array.isArray(node)) {
+    for (let child of node) walk(child, visit);
+
+    return;
+  }
+
+  if (!node || typeof node !== 'object') return;
+
+  if (typeof node.type === 'string') visit(node);
+
+  for (let key in node) {
+    if (key !== 'loc' && key !== 'range') walk(node[key], visit);
   }
 }
 

@@ -150,6 +150,17 @@ describe.each(Object.entries(builds))('%s build', (_name, build) => {
     expect(text).toContain('<p id="store">store ready</p>');
   });
 
+  test.runIf(_name === 'vite')('the result names the modules that the render loaded with import()', async () => {
+    let { result, text } = await render('/lazy-component');
+
+    expect(text).toContain('<p class="chart">Chart</p>');
+    expect(result.importedModules).toEqual(['app/components/chart.gjs']);
+
+    let { result: about } = await render('/about');
+
+    expect(about.importedModules).toEqual([]);
+  });
+
   test('a failed render rejects', async () => {
     await expect(fastboot.visit('/broken')).rejects.toThrow('The broken route failed');
   });

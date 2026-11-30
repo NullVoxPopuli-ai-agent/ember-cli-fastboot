@@ -2,6 +2,24 @@ import { attributesOf, resetDocument } from './browser.js';
 import { FastBootInfo, isAllowedHost } from './info.js';
 
 /**
+ * In an SSR build of the Vite plugin, each `import()` of an app module
+ * first calls this global with the path of the module.
+ */
+const IMPORT_HOOK = '__fastboot_import__';
+
+/**
+ * The modules that the render in progress imported.
+ *
+ * One set is enough, because renders do not overlap.
+ * `AsyncLocalStorage` does not work here:
+ * Backburner and RSVP create their queues at startup,
+ * so the async context of a render does not reach the `import()`.
+ */
+let importedModules = new Set();
+
+globalThis[IMPORT_HOOK] = (path) => importedModules.add(path);
+
+/**
  * Renders one URL of a booted `Application` into the global document.
  *
  * Renders must not overlap: they share the document of the process or worker.
@@ -29,11 +47,13 @@ export async function render({ app, settled, window, task, options }) {
     bodyAttrs: {},
     shoebox: '',
     routeNames: [],
+    importedModules: [],
     statusCode: 200,
     headers: {},
   };
 
   resetDocument(document);
+  importedModules = new Set();
   window.happyDOM.setURL(new URL(url, originOf(request, options.allowedHosts)).href);
 
   try {
@@ -58,6 +78,7 @@ export async function render({ app, settled, window, task, options }) {
     result.bodyAttrs = attributesOf(document.body);
     result.shoebox = shoeboxHTML(info.shoebox);
     result.routeNames = activeRouteNames(instance);
+    result.importedModules = Array.from(importedModules);
   } catch (error) {
     result.error = serializeError(error);
     info.response.statusCode = error?.name === 'UnrecognizedURLError' ? 404 : 500;

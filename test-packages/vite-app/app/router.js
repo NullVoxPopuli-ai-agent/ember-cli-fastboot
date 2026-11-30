@@ -19,4 +19,5 @@ Router.map(function () {
   this.route('store');
   this.route('lazy');
   this.route('form');
+  this.route('lazy-component');
 });

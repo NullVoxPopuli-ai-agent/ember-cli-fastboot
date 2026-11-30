@@ -61,14 +61,15 @@ Options of `visit()`:
 
 ### `Result`
 
-| Member          | What it is                                                                               |
-| --------------- | ---------------------------------------------------------------------------------------- |
-| `statusCode`    | the status code that the app set, or `200`                                               |
-| `headers`       | the headers that the app set: `get`, `getAll`, `has`, `entries`, `keys`                  |
-| `error`         | the error of a failed render                                                             |
-| `routeNames`    | the active routes after the render, from the top: `['application', 'blog', 'blog.post']` |
-| `html()`        | the full page                                                                            |
-| `domContents()` | `{ head, body }`: the rendered content without the page                                  |
+| Member            | What it is                                                                                                                               |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `statusCode`      | the status code that the app set, or `200`                                                                                               |
+| `headers`         | the headers that the app set: `get`, `getAll`, `has`, `entries`, `keys`                                                                  |
+| `error`           | the error of a failed render                                                                                                             |
+| `routeNames`      | the active routes after the render, from the top: `['application', 'blog', 'blog.post']`                                                 |
+| `importedModules` | the app modules that `import()` loaded during the render: `['app/components/chart.gjs']`. Only SSR builds of the Vite plugin record them |
+| `html()`          | the full page                                                                                                                            |
+| `domContents()`   | `{ head, body }`: the rendered content without the page                                                                                  |
 
 For a redirect, `html()` is a short page with a link to the new URL.
 For a failed render, `html()` is the page without rendered content, so that the browser renders it.
@@ -143,7 +144,7 @@ The options are `entry` (default `app/app-ssr.js`), `prerender`, and `allowedHos
 | `template`         | the HTML file of the build to render into; the default is `index.html` |
 | `routeName`        | `(source) => name`: the route of a source module, for its stylesheets  |
 
-Each page links the CSS of the modules of its routes.
+Each page links the CSS of the modules of its routes, and of the app modules that the page loaded with `import()`.
 The default `routeName` reads the routes that Embroider splits, and `app/templates`, `app/routes`, and `app/controllers`.
 
 ## The SSR entry of a Vite app

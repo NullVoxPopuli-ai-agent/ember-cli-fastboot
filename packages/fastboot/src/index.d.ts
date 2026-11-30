@@ -54,6 +54,11 @@ export declare class Result {
   error: Error | undefined;
   /** The names of the active routes after the render, from the top: `['application', 'blog', 'blog.post']`. */
   routeNames: string[];
+  /**
+   * The app modules that `import()` loaded during the render, relative to the Vite root:
+   * `['app/components/chart.gjs']`. Only SSR builds of the Vite plugin record them.
+   */
+  importedModules: string[];
   /** The full HTML page. */
   html(): string;
   /** The rendered content of `<head>` and `<body>`. */
