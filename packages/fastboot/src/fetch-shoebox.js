@@ -1,3 +1,5 @@
+import { sendsCookies } from './cookies.js';
+
 /**
  * Records the `fetch` responses of a render, for the `fetchShoebox` option.
  * `boot()` of `ember-cli-fastboot` replays them in the browser,
@@ -6,7 +8,7 @@
  * Not recorded:
  *
  * - a method other than GET
- * - a request with an `Authorization` or `Cookie` header: its data can be for one user only
+ * - a request with an `Authorization` or `Cookie` header, or that sends cookies: its data can be for one user only
  * - a response that is not text, JSON, or XML
  * - the `Set-Cookie` header of a response
  */
@@ -41,9 +43,12 @@ function wrapFetch(window) {
      * Its response goes to the list of that render, not of the next one.
      */
     let list = records;
+
+    /** Before the request: its response can set cookies. */
+    let withCookies = Boolean(list) && sendsCookies(window, input?.url ?? String(input));
     let response = await original.call(this, input, init);
 
-    if (!list || !shouldRecord(input, init, response)) return response;
+    if (!list || withCookies || !shouldRecord(input, init, response)) return response;
 
     let entry = await record(window, input, response);
 

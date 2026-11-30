@@ -28,6 +28,11 @@ export interface FastBootOptions {
    */
   fetchShoebox?: boolean;
   /**
+   * Sends the cookies of the request with each `fetch` to the origin of the page, as a browser does.
+   * Needs `allowedHosts`. The default is `false`.
+   */
+  forwardCookies?: boolean;
+  /**
    * Replaces a worker after it rendered this many pages.
    * For an app that keeps memory between renders. The default is to keep each worker.
    */

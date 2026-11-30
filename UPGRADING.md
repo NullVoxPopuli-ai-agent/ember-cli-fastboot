@@ -72,6 +72,8 @@ Use `this.fastboot.isFastBoot` at run time.
 - During a render, `location` is the URL of the request.
   The host is the `Host` header only if it matches `allowedHosts`. Otherwise, it is `localhost`.
 - `result.html()` returns a string, not a promise. `await result.html()` still works.
+- `fetch` is the `fetch` of a browser, so it drops a `Cookie` header that the app sets.
+  To send the cookies of the request to the origin of the page, use the `forwardCookies` option.
 
 ## Vite apps
 

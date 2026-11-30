@@ -218,6 +218,24 @@ A Vite app gets the last item from the `settled` export of its SSR entry.
 The server does not compute layout.
 Sizes from `getBoundingClientRect()` and similar APIs are zero during a render.
 
+### Cookies
+
+As in a browser, the app cannot set a `Cookie` header on a `fetch`.
+To send the cookies of the request with each `fetch` to the origin of the page, set `forwardCookies: true`:
+
+```js
+fastboot({ allowedHosts: ['example.com'], forwardCookies: true });
+```
+
+- The page has the origin of the request only when its `Host` header matches `allowedHosts`, so the option needs `allowedHosts`.
+- A `fetch` to another origin gets no cookies.
+- `document.cookie` does not show the cookies of the request,
+  because FastBoot does not know which of them the browser shows to scripts.
+  Read them from `fastboot.request.cookies`.
+
+Each render starts and ends with no cookies.
+Cookies that one render gets, for example from a `Set-Cookie` header of an API, do not go to the next render.
+
 ### For addon authors
 
 An addon needs nothing for FastBoot.
@@ -302,7 +320,7 @@ This works for each render, from the request handler or from `prerender`.
 What FastBoot records:
 
 - GET requests, and only their text, JSON, and XML responses
-- not a request with an `Authorization` or `Cookie` header, because its data can be for one user only
+- not a request with an `Authorization` header, or that sends cookies, because its data can be for one user only
 - not the `Set-Cookie` header of a response
 
 In the browser:
@@ -316,7 +334,7 @@ Tradeoffs:
 - The page is larger: it has each response body.
   For a large response, use `shoebox.put()` with only the data that the page needs.
 - A prerendered page goes to every user, and so does its data.
-  Do not use the option when a render can fetch private data without an `Authorization` or `Cookie` header,
+  Do not use the option when a render can fetch private data without an `Authorization` header or cookies,
   for example with a token in the URL.
 - The first render uses the data from the time of the render.
   With SSG, that is the time of the build.

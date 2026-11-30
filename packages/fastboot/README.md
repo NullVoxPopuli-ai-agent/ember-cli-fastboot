@@ -25,19 +25,20 @@ res.end(result.html());
 
 ### Options
 
-| Option                | Default                     | What it does                                                                                    |
-| --------------------- | --------------------------- | ----------------------------------------------------------------------------------------------- |
-| `distPath`            |                             | the directory of the build that has `index.html`                                                |
-| `entry`               |                             | the SSR bundle of a Vite build; without it, `distPath` is a classic build                       |
-| `template`            | `index.html`                | the HTML file to render into, in `distPath` (or with `vite`, in the root of the app)            |
-| `vite`                |                             | a Vite dev server; FastBoot then renders the current source files, and `entry` is a source path |
-| `workers`             | `os.availableParallelism()` | the number of worker threads                                                                    |
-| `allowedHosts`        |                             | hosts for `fastboot.request.host`: strings, or `RegExp`s                                        |
-| `resilient`           | `false`                     | when `true`, a failed render resolves with `result.error` set; when `false`, `visit()` rejects  |
-| `settledTimeout`      | `10000`                     | milliseconds to wait for the app to settle; after that, FastBoot sends the page as it is        |
-| `redirectCode`        | `307`                       | the status code when a route redirects during the render                                        |
-| `fetchShoebox`        | `false`                     | records the GET `fetch` responses of each render into the page, for the browser to use again    |
-| `recycleWorkersAfter` |                             | replaces a worker after it rendered this many pages; see below                                  |
+| Option                | Default                     | What it does                                                                                       |
+| --------------------- | --------------------------- | -------------------------------------------------------------------------------------------------- |
+| `distPath`            |                             | the directory of the build that has `index.html`                                                   |
+| `entry`               |                             | the SSR bundle of a Vite build; without it, `distPath` is a classic build                          |
+| `template`            | `index.html`                | the HTML file to render into, in `distPath` (or with `vite`, in the root of the app)               |
+| `vite`                |                             | a Vite dev server; FastBoot then renders the current source files, and `entry` is a source path    |
+| `workers`             | `os.availableParallelism()` | the number of worker threads                                                                       |
+| `allowedHosts`        |                             | hosts for `fastboot.request.host`: strings, or `RegExp`s                                           |
+| `resilient`           | `false`                     | when `true`, a failed render resolves with `result.error` set; when `false`, `visit()` rejects     |
+| `settledTimeout`      | `10000`                     | milliseconds to wait for the app to settle; after that, FastBoot sends the page as it is           |
+| `redirectCode`        | `307`                       | the status code when a route redirects during the render                                           |
+| `forwardCookies`      | `false`                     | sends the cookies of the request with each `fetch` to the origin of the page; needs `allowedHosts` |
+| `fetchShoebox`        | `false`                     | records the GET `fetch` responses of each render into the page, for the browser to use again       |
+| `recycleWorkersAfter` |                             | replaces a worker after it rendered this many pages; see below                                     |
 
 When the `Host` header of a request matches `allowedHosts`, `location` in the app has that host.
 Otherwise, `location` has `http://localhost`.

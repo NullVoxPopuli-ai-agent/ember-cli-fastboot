@@ -46,7 +46,14 @@ export default class FastBoot {
       settledTimeout: options.settledTimeout ?? 10_000,
       redirectCode: options.redirectCode ?? 307,
       fetchShoebox: options.fetchShoebox ?? false,
+      forwardCookies: options.forwardCookies ?? false,
     };
+
+    if (options.forwardCookies && !options.allowedHosts) {
+      throw new Error(
+        'FastBoot needs the `allowedHosts` option with `forwardCookies`: cookies go only to the host of the page.',
+      );
+    }
 
     this.#source = { distPath, entry, vite, template, recycleWorkersAfter, workers: workers ?? availableParallelism() };
     this.#start();

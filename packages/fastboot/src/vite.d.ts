@@ -9,6 +9,7 @@ export interface FastBootPluginOptions {
   settledTimeout?: number;
   redirectCode?: number;
   fetchShoebox?: boolean;
+  forwardCookies?: boolean;
   /** Pages to write at build time, with `vite build`. */
   prerender?: {
     /** The URLs of the pages, for example `['/', '/about']`. */

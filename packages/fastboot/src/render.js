@@ -1,4 +1,5 @@
 import { attributesOf, resetDocument } from './browser.js';
+import { clearCookies, forwardCookies } from './cookies.js';
 import { recordFetches, stopRecording } from './fetch-shoebox.js';
 import { FastBootInfo, isAllowedHost } from './info.js';
 
@@ -56,6 +57,9 @@ export async function render({ app, settled, window, task, options }) {
   resetDocument(document);
   importedModules = new Set();
   window.happyDOM.setURL(new URL(url, originOf(request, options.allowedHosts)).href);
+  clearCookies(window);
+
+  if (options.forwardCookies && info.request) forwardCookies(window, info.request.cookies);
 
   let fetches = options.fetchShoebox ? recordFetches(window) : undefined;
 
@@ -93,6 +97,7 @@ export async function render({ app, settled, window, task, options }) {
     }
 
     stopRecording();
+    clearCookies(window);
     resetDocument(document);
   }
 

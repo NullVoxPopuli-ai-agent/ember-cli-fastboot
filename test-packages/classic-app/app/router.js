@@ -19,5 +19,6 @@ Router.map(function () {
   this.route('lazy');
   this.route('form');
   this.route('count');
+  this.route('cookies');
   this.route('fetch', { path: '/fetch/:kind' });
 });
